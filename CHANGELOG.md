@@ -1,5 +1,9 @@
 # Changelog -- nx-pctl
 
+## v0.2.5 — 2026-12-14
+
+- Handle termination during service restarts. Allow active requests up to six seconds to finish. Long-lived connections can close at the deadline.
+
 ## v0.2.3 -- 2026-11-05
 
 - `nx-pctl -rekey`: re-seals `pctl.json` and the copies beside it (`pctl.json.before-*`) from `NX_PCTL_BLOB_KEY_OLD` to `NX_PCTL_BLOB_KEY`. Every result is computed and opened under the new key before any file is replaced (a file under a third key stops the run with nothing changed); repeatable; counts only on stderr. Run with the service stopped, then start it on the new key

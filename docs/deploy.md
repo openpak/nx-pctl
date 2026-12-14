@@ -71,3 +71,9 @@ and `vendor/` holds the copy the image build uses. After changing nx-common, run
 
 Releases are tags: `v*.*.*` runs `.github/workflows/release.yml` on the self-hosted podman
 runner and publishes `ghcr.io/openpak/nx-pctl`.
+
+## Process termination
+
+Send `SIGTERM` or `SIGINT` and allow at least ten seconds before forcing a stop.
+Allow active requests up to six seconds to finish. Long-lived connections can close at the deadline.
+Check the service logs before retrying interrupted writes.

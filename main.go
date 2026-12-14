@@ -126,6 +126,8 @@ func (s *server) internalAPI() http.Handler {
 }
 
 func main() {
+	listeners := newHTTPGroup()
+	defer listeners.stop()
 	importFrom := flag.String("import-parental", "", "copy the records of this pctl.json (or nx-baas's baas.json) into the parental core, then exit")
 	rekey := flag.Bool("rekey", false, "re-seal pctl.json and its copies from NX_PCTL_BLOB_KEY_OLD to NX_PCTL_BLOB_KEY, then exit (service stopped)")
 	flag.Parse()
@@ -158,17 +160,18 @@ func main() {
 		idKid: getenv("BAAS_KID", "openpak-baas-key-1"),
 		penne: nxapi.New(penneURL),
 	}
-	go func() {
+	{
 		addr := getenv("NX_API_ADDR", ":20070")
 		log.Printf("%s internal API listening %s (/internal/pctl, forwarded console routes)", logPrefix, addr)
-		log.Fatal(http.ListenAndServe(addr, s.internalAPI()))
-	}()
+		listeners.listen(&http.Server{Addr: addr, Handler: s.internalAPI()})
+	}
 	srv := &http.Server{
 		Addr: getenv("NX_ADDR", ":21000"), Handler: s,
 		TLSConfig: nxtls.ServerConfig(logPrefix, fixedNames, getenv("NX_CA_DIR", "/data/ca"), debug),
 	}
 	log.Printf("%s listening %s; records %s/pctl.json (%d); penne %s", logPrefix, srv.Addr, data, len(s.store.PctlDevices), penneURL)
-	log.Fatal(srv.ListenAndServeTLS("", ""))
+	listeners.start(srv, func() error { return srv.ListenAndServeTLS("", "") })
+	listeners.wait()
 }
 
 // openStore is the file store, or with NX_PCTL_BACKEND=parental the parental core with the
